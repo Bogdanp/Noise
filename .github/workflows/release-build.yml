@@ -19,7 +19,7 @@ jobs:
       matrix:
         target-os: ["iOS", "iPhoneSimulator", "macOS"]
         target-arch: ["aarch64"]
-    runs-on: macos-14
+    runs-on: macos-15
     name: "Build racket-${{ inputs.version || '8.17' }}-${{ matrix.target-arch}}-${{ matrix.target-os }}"
     steps:
       - name: Checkout
@@ -115,7 +115,7 @@ jobs:
     if: "${{ inputs.branch }}"
     name: "Create Release Branch ${{ inputs.branch }}"
     needs: [build]
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@master
