@@ -28,7 +28,6 @@ Where the first argument depends on your target OS and architecture:
 
 | OS            | Architecture  | Argument                |
 |---------------|---------------|-------------------------|
-| macOS         | x86_64        | `x86_64-macos`          |
 | macOS         | arm64/aarch64 | `arm64-macos`           |
 | iOS           | arm64/aarch64 | `arm64-ios`             |
 | iOS Simulator | arm64/aarch64 | `arm64-iphonesimulator` |
@@ -43,10 +42,16 @@ to generate a portable bytecode build:
       --enable-racket=auto \
       --enable-libffi
 
-For the iPhone Simulator, change the value of the `--enable-ios` flag to
-`iPhoneSimulator`. After building for either platform, you need to merge
-the associated `libffi` archive into the generated `libracketcs.a`. For
-example:
+For the iPhone Simulator, change the value of the `--enable-ios` flag
+to `iPhoneSimulator`. Racket's configure script finds `libffi` through
+`pkg-config`, so build it first and point `PKG_CONFIG_PATH` at the
+result:
+
+    ./Bin/build-libffi.sh /path/to/libffi iPhoneOS /path/to/libffi-ios
+    export PKG_CONFIG_PATH=/path/to/libffi-ios/pkgconfig
+
+After building for either platform, you need to merge the associated
+`libffi` archive into the generated `libracketcs.a`. For example:
 
     libtool -s \
       -o racket/lib/libracketcs1.a \

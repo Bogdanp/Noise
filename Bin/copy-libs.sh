@@ -24,7 +24,7 @@ case "$ARCH" in
         cp "$RACKET/lib/scheme.boot" "$DEST/scheme.boot"
         cp "$RACKET/lib/racket.boot" "$DEST/racket.boot"
         ;;
-    "arm64-macos" | "x86_64-macos")
+    "arm64-macos")
         DEST="$ROOT/Sources/NoiseBoot_macOS/boot/$ARCH"
         mkdir -p "$DEST"
         cp "$RACKET/lib/petite.boot" "$DEST/petite.boot"

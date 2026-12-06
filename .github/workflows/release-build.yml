@@ -10,28 +10,16 @@ on:
         description: "Racket Version"
         required: true
         type: string
+env:
+  LIBFFI_VERSION: "3.8.3"
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         target-os: ["iOS", "iPhoneSimulator", "macOS"]
-        target-arch: ["aarch64", "x86_64"]
-        builder: ["macos-14", "macos-14-large"] # large=x64
-        exclude:
-          - target-os: iOS
-            builder: macos-14-large
-          - target-os: iOS
-            target-arch: x86_64
-          - target-os: iPhoneSimulator
-            builder: macos-14-large
-          - target-os: iPhoneSimulator
-            target-arch: x86_64
-          - builder: macos-14
-            target-arch: x86_64
-          - builder: macos-14-large
-            target-arch: aarch64
-    runs-on: ${{ matrix.builder }}
+        target-arch: ["aarch64"]
+    runs-on: macos-14
     name: "Build racket-${{ inputs.version || '8.17' }}-${{ matrix.target-arch}}-${{ matrix.target-os }}"
     steps:
       - name: Checkout
@@ -47,42 +35,13 @@ jobs:
           variant: "CS"
           version: "current"
 
-      - name: Build LibFFI for iOS
-        if: ${{ matrix.target-os == 'iOS' }}
+      - name: Build LibFFI
+        if: ${{ startsWith(matrix.target-os, 'i') }}
         run: |
           set -euxo pipefail
           brew install automake libtool
-          git clone https://github.com/libffi/libffi
-          cd libffi
-          git checkout v3.4.8
-          ./autogen.sh
-          python generate-darwin-source-and-headers.py --only-ios
-          xcodebuild \
-            -configuration release \
-            -target libffi-iOS \
-            -scheme libffi-iOS \
-            -sdk "$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk" \
-            -derivedDataPath dist \
-            IPHONEOS_DEPLOYMENT_TARGET=12
-
-      - name: Build LibFFI for iPhoneSimulator
-        if: ${{ matrix.target-os == 'iPhoneSimulator' }}
-        run: |
-          set -euxo pipefail
-          brew install automake libtool
-          git clone https://github.com/libffi/libffi
-          cd libffi
-          git checkout v3.4.8
-          curl https://gist.githubusercontent.com/Bogdanp/ea344f45015ee32576639dc402aeca11/raw/f075ec2adb655789019fdd5a94c521ea2579552d/0001-add-tramp.c-to-x86_64-for-iPhoneSimulator.patch | \
-            git apply -
-          ./autogen.sh
-          python generate-darwin-source-and-headers.py --only-ios
-          xcodebuild \
-            -configuration release \
-            -target libffi-iOS \
-            -scheme libffi-iOS \
-            -sdk "$(xcode-select -p)/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk" \
-            -derivedDataPath dist
+          git clone --depth 1 --branch "v${LIBFFI_VERSION}" https://github.com/libffi/libffi
+          ./Bin/build-libffi.sh libffi ${{ matrix.target-os }} "${GITHUB_WORKSPACE}/libffi/dist"
 
       - name: Download and Untar Racket
         run: |
@@ -106,24 +65,10 @@ jobs:
         run: |
           pushd racket-${{ inputs.version || '8.17' }}
           pushd src
-          cat >libffi.pc <<EOF
-            prefix=${GITHUB_WORKSPACE}/libffi/dist/Build/Products/Release-iphoneos
-            exec_prefix=\${prefix}
-            libdir=\${exec_prefix}
-            toolexeclibdir=\${libdir}
-            includedir=\${prefix}/include/ffi
-
-            Name: libffi
-            Description: Library supporting Foreign Function Interfaces
-            Version: 3.4.8
-            Libs: -L\${toolexeclibdir} -lffi
-            Cflags: -I\${includedir}
-          EOF
-          cat libffi.pc
           export LD_LIBRARY_PATH="$(brew --prefix)/lib:$LD_LIBRARY_PATH"
           export DYLD_LIBRARY_PATH="$(brew --prefix)/lib:$DYLD_LIBRARY_PATH"
           export MACOSX_DEPLOYMENT_TARGET=12.0
-          export PKG_CONFIG_PATH=$(pwd)
+          export PKG_CONFIG_PATH="${GITHUB_WORKSPACE}/libffi/dist/pkgconfig"
           ./configure \
             --host=aarch64-apple-darwin \
             --enable-ios=iPhoneOS \
@@ -135,7 +80,7 @@ jobs:
           make
           make install
           popd
-          libtool -s -o lib/libracketcs1.a lib/libracketcs.a ../libffi/dist/Build/Products/Release-iphoneos/libffi.a
+          libtool -s -o lib/libracketcs1.a lib/libracketcs.a ../libffi/dist/libffi.a
           mv lib/libracketcs{1,}.a
 
       - name: Build Racket for iPhoneSimulator
@@ -143,23 +88,9 @@ jobs:
         run: |
           pushd racket-${{ inputs.version || '8.17' }}
           pushd src
-          cat >libffi.pc <<EOF
-            prefix=${GITHUB_WORKSPACE}/libffi/dist/Build/Products/Release-iphonesimulator
-            exec_prefix=\${prefix}
-            libdir=\${exec_prefix}
-            toolexeclibdir=\${libdir}
-            includedir=\${prefix}/include/ffi
-
-            Name: libffi
-            Description: Library supporting Foreign Function Interfaces
-            Version: 3.4.8
-            Libs: -L\${toolexeclibdir} -lffi
-            Cflags: -I\${includedir}
-          EOF
-          cat libffi.pc
           export LD_LIBRARY_PATH="$(brew --prefix)/lib:$LD_LIBRARY_PATH"
           export DYLD_LIBRARY_PATH="$(brew --prefix)/lib:$DYLD_LIBRARY_PATH"
-          export PKG_CONFIG_PATH=$(pwd)
+          export PKG_CONFIG_PATH="${GITHUB_WORKSPACE}/libffi/dist/pkgconfig"
           ./configure \
             --host=aarch64-apple-darwin \
             --enable-ios=iPhoneSimulator \
@@ -171,7 +102,7 @@ jobs:
           make
           make install
           popd
-          libtool -s -o lib/libracketcs1.a lib/libracketcs.a ../libffi/dist/Build/Products/Release-iphonesimulator/libffi.a
+          libtool -s -o lib/libracketcs1.a lib/libracketcs.a ../libffi/dist/libffi.a
           mv lib/libracketcs{1,}.a
 
       - name: Upload Build
@@ -199,7 +130,6 @@ jobs:
           ./Bin/copy-libs.sh arm64-ios racket-${{ inputs.version || '8.17' }}-aarch64-iOS/
           ./Bin/copy-libs.sh arm64-iphonesimulator racket-${{ inputs.version || '8.17' }}-aarch64-iPhoneSimulator/
           ./Bin/copy-libs.sh arm64-macos racket-${{ inputs.version || '8.17' }}-aarch64-macOS/
-          ./Bin/copy-libs.sh x86_64-macos racket-${{ inputs.version || '8.17' }}-x86_64-macOS/
 
       - name: Commit & Push
         run: |

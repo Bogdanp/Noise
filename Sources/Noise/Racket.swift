@@ -1,11 +1,7 @@
 import Foundation
 import RacketCS
 
-#if arch(x86_64)
-let ARCH = "x86_64"
-#elseif arch(arm64)
-let ARCH = "arm64"
-#else
+#if !arch(arm64)
 #error("unsupported platform")
 #endif
 
@@ -134,12 +130,12 @@ public struct Racket {
 
 /// An unsafe wrapper for Chez Scheme values.
 ///
-/// - Note: On macOS x86_64 and aarch64, `ptr` values are real OS
-/// pointers represented as `void *`s. On iOS, we use the portable
-/// bytecode interpreter, so pointers are represented as `unsigned
-/// long long`s. For now, we handle the difference here using platform
-/// conditionals. If ever we're able to use native code on iOS, that'll
-/// have to change at least.
+/// - Note: On macOS, `ptr` values are real OS pointers represented
+/// as `void *`s. On iOS, we use the portable bytecode interpreter,
+/// so pointers are represented as `unsigned long long`s. For now, we
+/// handle the difference here using platform conditionals. If ever
+/// we're able to use native code on iOS, that'll have to change at
+/// least.
 ///
 /// - Warning: Values may be moved by the GC at any time, so these
 /// helpers should mainly be used to create data to be passed into
