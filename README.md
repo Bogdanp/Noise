@@ -47,7 +47,7 @@ to `iPhoneSimulator`. Racket's configure script finds `libffi` through
 `pkg-config`, so build it first and point `PKG_CONFIG_PATH` at the
 result:
 
-    ./Bin/build-libffi.sh /path/to/libffi iPhoneOS /path/to/libffi-ios
+    ./Bin/build-libffi.sh /path/to/libffi iOS /path/to/libffi-ios
     export PKG_CONFIG_PATH=/path/to/libffi-ios/pkgconfig
 
 After building for either platform, you need to merge the associated

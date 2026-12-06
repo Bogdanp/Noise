@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: $0 LIBFFI_SRC iPhoneOS|iPhoneSimulator PREFIX"
+    echo "usage: $0 LIBFFI_SRC iOS|iPhoneSimulator PREFIX"
     exit 1
 }
 
@@ -17,7 +17,7 @@ PREFIX="$3"
 MIN_VERSION="16.0"
 
 case "$PLATFORM" in
-    "iPhoneOS")
+    "iOS")
         SDK="iphoneos"
         TARGET="arm64-apple-ios$MIN_VERSION"
         ;;
